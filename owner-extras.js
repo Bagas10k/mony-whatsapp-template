@@ -4,6 +4,7 @@ const { mkdtemp, readFile, rm, stat } = require('node:fs/promises');
 const { join } = require('node:path');
 const { tmpdir } = require('node:os');
 const { MessageMedia } = require('whatsapp-web.js');
+const { renderPage } = require('./pages');
 const runFile = promisify(execFile);
 
 function videoUrl(input) {
@@ -42,13 +43,10 @@ async function downloadVideo(input) {
   finally { await rm(folder, { recursive: true, force: true }); }
 }
 
-const escapeHtml = text => text.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function listPage(input) {
-  const [title, ...items] = input.split(/\r?\n|\|/).map(s => s.trim()).filter(Boolean);
-  if (!title || !items.length || items.length > 50) throw new Error('Format: mony /page Judul | Item satu | Item dua (maks. 50 item).');
-  const html = `<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><style>body{font:1rem/1.6 system-ui;margin:8vw;max-width:48rem}li{padding:.3rem 0}h1{line-height:1.2}</style><main><h1>${escapeHtml(title)}</h1><ul>${items.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul></main></html>`;
-  return new MessageMedia('text/html', Buffer.from(html).toString('base64'), 'daftar.html');
+  return pagePreview(renderPage(input));
 }
+const pagePreview = html => new MessageMedia('text/html', Buffer.from(html).toString('base64'), 'daftar.html');
 
 async function news(topic, request = fetch) {
   if (topic.length > 120) throw new Error('Topik berita maksimal 120 karakter.');
@@ -77,4 +75,4 @@ async function news(topic, request = fetch) {
   return items.length ? `Judul berita dari Google News${topic ? ` — ${topic}` : ''}:\n\n${items.join('\n\n')}` : 'Belum ada berita untuk topik itu.';
 }
 
-module.exports = { videoUrl, downloadVideo, listPage, news };
+module.exports = { videoUrl, downloadVideo, listPage, pagePreview, news };

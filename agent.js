@@ -6,6 +6,7 @@ const { setTimeout: sleep } = require('node:timers/promises');
 const { startTyping, sendTypingReply, timing, confirmSent } = require('./bridge');
 const { downloadAttachment } = require('./media');
 const { ask } = require('./model');
+const { previewCaption } = require('./pages');
 const { summarizeChat, readDocument, saveDevelopmentRequest } = require('./manager');
 
 function runAgent(prompt, session, signal, context = {}) {
@@ -43,7 +44,7 @@ function runAgent(prompt, session, signal, context = {}) {
   });
 }
 
-function ownerChat({ client, active, deliver, reminder, follow, record = () => {}, isOutgoing = () => false, run = runAgent, analyze = ask, signal, wait = sleep, delay = timing, ownerNumber, sessionStore, archive = () => {}, extras = require('./owner-extras') }) {
+function ownerChat({ client, active, deliver, reminder, follow, record = () => {}, isOutgoing = () => false, run = runAgent, analyze = ask, signal, wait = sleep, delay = timing, ownerNumber, sessionStore, pages, pageHosting, archive = () => {}, extras = require('./owner-extras') }) {
   const sessions = new Map(sessionStore?.load());
   function setSession(key, value) {
     if (value) sessions.set(key, value);
@@ -157,6 +158,40 @@ function ownerChat({ client, active, deliver, reminder, follow, record = () => {
       if (!msg.fromMe) await client.sendSeen?.(target).catch(() => {});
       presence = await startTyping(msg, active, delay('').typing > 0);
       if (!active()) return;
+      const approvePage = !attached && /^(?:tolong\s+)?terbitkan halaman (?:itu|ini)(?: ya)?[.!]*$/i.test(plain);
+      const revokePage = !attached && /^(?:tolong\s+)?cabut link(?:\s+(\S+))?$/i.exec(plain);
+      if (approvePage || revokePage) {
+        if (!pages || !pageHosting) return await reply('Publikasi link belum aktif. Pratinjau HTML tetap bisa dipakai sebagai file.');
+        if (revokePage) {
+          const prefix = `${pageHosting.origin}/pages/`;
+          if (!revokePage[1]?.startsWith(prefix)) return await reply('Sertakan link halaman yang mau dicabut.');
+          try {
+            const removed = await pageHosting.revoke(key, revokePage[1].slice(pageHosting.origin.length));
+            return await reply(removed ? 'Link dicabut.' : 'Link aktif tidak ditemukan untuk chat ini.');
+          } catch { return await reply('Link belum bisa dicabut. Coba lagi.'); }
+        }
+        let published;
+        let verified = false;
+        try {
+          const quoted = msg.hasQuotedMsg ? await msg.getQuotedMessage() : undefined;
+          const draft = pages.latest(key);
+          if (!draft?.previewId || draft.previewId !== quoted?.id?._serialized) {
+            return await reply('Balas langsung ke lampiran pratinjau terbaru dengan “Terbitkan halaman itu”.');
+          }
+          if (!active()) return;
+          published = await pageHosting.publish(key, draft.version);
+          verified = await pageHosting.verify(pageHosting.origin, published.path, draft.html);
+        } catch { /* Never return an unverified URL. */ }
+        if (!verified) {
+          if (published?.created) try { await pageHosting.revoke(key, published.path); }
+          catch { record('Gagal', 'Rollback publikasi tidak terkonfirmasi.'); }
+          return await reply('Link belum bisa diverifikasi. Gunakan pratinjau HTML untuk sementara.');
+        }
+        const local = pageHosting.origin.startsWith('http://127.0.0.1:') ? ' (hanya di mesin ini)' : '';
+        const url = `${pageHosting.origin}${published.path}`;
+        const expires = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' }).format(published.expiresAt);
+        return await reply(`Link halaman${local}: ${url}\nBerlaku sampai: ${expires} WIB\nUntuk mencabut, kirim: Cabut link ${url}`);
+      }
       const download = /^(?:mony[, ]+)?(?:download(?:\s+video\s+ini)?|unduh)\s+(https:\/\/\S+)$/i.exec(body);
       const custom = /^\/(download|news|page)(?:\s+([\s\S]*))?$/i.exec(prompt || '');
       const action = explicitCommand ? /^\/(send|status|chat|follow|remind|dev)(?:\s+([\s\S]*))?$/i.exec(prompt || '') : null;
@@ -187,14 +222,19 @@ function ownerChat({ client, active, deliver, reminder, follow, record = () => {
         const value = custom?.[2]?.trim() || download?.[1] || intent?.value || '';
         try {
           if (kind === 'news') return await reply(await extras.news(value));
-          const media = kind === 'page' ? extras.listPage(value) : await extras.downloadVideo(value);
+          const draft = kind === 'page' && pages ? pages.draft(key, value) : undefined;
+          const media = kind === 'page'
+            ? draft ? extras.pagePreview(draft.html) : extras.listPage(value)
+            : await extras.downloadVideo(value);
           if (!active()) return;
           try { archive(media, `generated:${id}`, kind === 'page' ? 'Halaman Mony' : 'Unduhan Mony'); }
           catch (error) { await reply(`Aset tidak tersimpan: ${error.message}`); }
           if (!active()) return;
-          confirmSent(await client.sendMessage(target, media, { sendSeen: false, waitUntilMsgSent: true, sendMediaAsDocument: kind === 'page' }));
+          const pageOptions = kind === 'page' ? { sendMediaAsDocument: true, caption: previewCaption(value, Boolean(draft && pageHosting)) } : {};
+          const previewId = confirmSent(await client.sendMessage(target, media, { sendSeen: false, waitUntilMsgSent: true, ...pageOptions }));
+          if (draft) pages.markPreview(key, draft.version, previewId);
           record('Balasan dikirim', 'WhatsApp mengembalikan ID lampiran.');
-        } catch (error) { await reply(kind === 'news' || kind === 'page' && error.message.startsWith('Format:') ? error.message : 'Video atau lampiran belum bisa dikirim. Periksa link publik dan ukuran video (maks. 16 MB).'); }
+        } catch (error) { await reply(kind === 'news' ? error.message : kind === 'page' ? 'Pratinjau belum bisa dikirim. Coba lagi dengan judul dan daftar yang lebih pendek.' : 'Video atau lampiran belum bisa dikirim. Periksa link publik dan ukuran video (maks. 16 MB).'); }
         return;
       }
       const command = action?.[1].toLowerCase();
