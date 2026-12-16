@@ -27,7 +27,7 @@ Model mengusulkan kemampuan dan argumen; kode menentukan otorisasi, tujuan, bata
 
 ## Backlog sprint pertama: halaman jadi link
 
-**Kemajuan:** P1.1 dan adapter loopback P1.2 telah diuji di branch fitur. Pratinjau dikirim sebagai lampiran; draf aktif per pemilik disimpan di `.mony-pages.json` (diabaikan Git), berlaku 24 jam, dan diganti versi baru ketika pemilik membuat draf baru. Adapter memverifikasi HTML lewat HTTP, tetapi belum dipasang sebagai endpoint aplikasi atau dihubungkan ke perintah chat. Penyimpanan ini untuk satu proses. P1.3 dan P1.4 belum dikerjakan.
+**Kemajuan:** P1.1–P1.3 lulus tes lokal dengan transport WhatsApp tiruan dan HTTP loopback sungguhan. Draf aktif per pemilik disimpan di `.mony-pages.json` (diabaikan Git) selama 24 jam. Balas ke lampiran terbaru dengan “Terbitkan halaman itu”; ID lampiran mengikat persetujuan ke versi draf. “Cabut link <tautan>” hanya berlaku untuk halaman milik chat tersebut. Jika verifikasi gagal, Mony tidak mengirim URL dan mencoba menarik kembali hasil publikasi. Adapter disuntikkan ke jalur chat dalam tes; `index.js` belum membuka endpoint atau mengaktifkan publikasi. Penyimpanan untuk satu proses. P1.4 (HTTPS staging dan uji dari HP) belum dikerjakan.
 
 - **P1.1 — Pratinjau:** render judul dan daftar dengan HTML aman, tanpa skrip/iframe dari input.
 - **P1.2 — Publikasi terpisah:** buat adapter hosting dengan operasi `publish`, `verify`, dan `revoke`. Uji dulu dengan adapter lokal; host HTTPS sungguhan dikonfigurasi belakangan.

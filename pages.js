@@ -20,6 +20,15 @@ function pageStore({ file, now = Date.now }) {
   const latest = owner => active(now()).find(row => row.kind === 'draft' && row.owner === owner);
   return {
     latest,
+    markPreview(owner, version, messageId) {
+      if (typeof messageId !== 'string' || !messageId) return false;
+      const rows = active(now());
+      const draft = rows.find(row => row.kind === 'draft' && row.owner === owner && row.version === version);
+      if (!draft) return false;
+      draft.previewId = messageId;
+      saveList(file, rows);
+      return true;
+    },
     draft(owner, input) {
       if (typeof owner !== 'string' || !owner) throw new Error('Pemilik draf tidak valid.');
       const time = now();
