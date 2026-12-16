@@ -1,0 +1,19 @@
+{
+  "name": "mony-whatsapp",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test",
+    "test:model": "node probe-model.js"
+  },
+  "dependencies": {
+    "pdf-parse": "2.4.5",
+    "qrcode": "1.5.4",
+    "qrcode-terminal": "0.12.0",
+    "whatsapp-web.js": "1.34.8"
+  }
+}

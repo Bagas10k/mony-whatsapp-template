@@ -1,0 +1,15 @@
+node_modules/
+/settings.json
+/.env.*
+/build_tracker.json
+.wa-auth/
+.wa-cache/
+.mony-reminders.json*
+.mony-follow.json*
+.mony-requests/
+.env
+__pycache__/
+.mony-assets/
+.mony-*.json
+.mony-*.tmp
+.tools/

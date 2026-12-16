@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sambungkan WhatsApp · Mony</title>
+  <script src="./pairing-client.js" defer></script>
+  <script src="./control-v1.js" defer></script>
+  <style>
+    :root { color-scheme: dark; font: 16px/1.55 system-ui, sans-serif; color: #eff7f1; background: #101b19; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 1rem; }
+    main { width: min(100%, 34rem); padding: clamp(1.15rem, 5vw, 2.5rem); border: 1px solid #3d5750; border-radius: 1.5rem; background: #192925; }
+    header p { margin: 0; color: #8de5b0; font-weight: 700; }
+    h1 { font-size: clamp(1.65rem, 5vw, 2.2rem); margin: .3rem 0 1rem; line-height: 1.2; }
+    #status { border-left: .25rem solid #8de5b0; padding: .5rem .75rem; background: #233c33; }
+    ol { padding-left: 1.5rem; }
+    li + li { margin-top: .35rem; }
+    #qr { display: block; width: min(100%, 360px); height: auto; margin: 1rem auto; border-radius: .65rem; image-rendering: pixelated; }
+    #code { display: block; padding: .7rem; text-align: center; font: 700 1.5rem monospace; letter-spacing: .15em; overflow-wrap: anywhere; background: #101b19; }
+    input, button, textarea { font: inherit; padding: .55rem; margin-top: .45rem; border-radius: .4rem; }
+    input, textarea { display: block; width: 100%; margin-bottom: .6rem; }
+    button { cursor: pointer; }
+    #control-center { margin-top: 2rem; border-top: 1px solid #3d5750; overflow-wrap: anywhere; }
+    #control-center details { margin-top: .7rem; padding: .65rem .85rem; border: 1px solid #3d5750; border-radius: .65rem; background: #14231f; }
+    #control-center summary { cursor: pointer; padding-block: .2rem; }
+    #control-center ul { padding-inline-start: 1.15rem; }
+    #control-skills { max-height: 20rem; overflow: auto; }
+    :focus-visible { outline: 2px solid #8de5b0; outline-offset: 3px; }
+    @media (prefers-reduced-motion: no-preference) { button { transition: background-color .2s ease, transform .2s ease; } button:active { transform: scale(.97); } }
+    [hidden] { display: none !important; }
+    footer { margin-top: 1.4rem; color: #bbcec5; font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <header><p>Mony WhatsApp</p><h1>Sambungkan akun</h1></header>
+    <p id="status" role="status" aria-live="polite">Memeriksa koneksi…</p>
+    <a id="login" href="/login" hidden>Masuk kembali ke portal admin</a>
+    <section id="agent-guide" hidden>
+      <h2>Kendalikan Mony dari WhatsApp</h2>
+      <p>Buka chat <strong>ke diri sendiri</strong> di HP yang ditautkan, lalu kirim pertanyaan atau instruksi seperti biasa.</p>
+      <p>Contoh: <strong>mony buat rencana kerja hari ini</strong>. Ketik <strong>mony /reset</strong> untuk memulai percakapan baru.</p>
+      <p>Untuk membaca foto, kirim foto dengan caption <strong>mony jelaskan foto ini</strong>.</p>
+      <p>Gunakan <strong>mony /help</strong> untuk melihat perintah ringkasan chat, pemantauan kontak, pengingat, dan lampiran.</p>
+      <h2>Kirim pesan atau Status</h2>
+      <form id="delivery-form" autocomplete="off">
+        <label for="recipient">Nomor WhatsApp (untuk kirim pesan)</label>
+        <input id="recipient" type="tel" placeholder="+628123456789" maxlength="16">
+        <label for="delivery-text">Pesan atau caption</label>
+        <textarea id="delivery-text" rows="3" maxlength="3500"></textarea>
+        <label for="photo">Foto opsional (JPG, PNG, WebP, maks. 5 MB)</label>
+        <input id="photo" type="file" accept="image/jpeg,image/png,image/webp">
+        <button type="submit" value="send">Kirim pesan</button>
+        <button type="submit" value="status">Posting Status</button>
+      </form>
+      <p id="delivery-feedback" role="status"></p>
+    </section>
+    <section id="phone-pairing" hidden>
+      <h2>Pakai satu HP? Tautkan dengan kode</h2>
+      <form id="code-form" autocomplete="off">
+        <label for="phone">Nomor WhatsApp yang mau ditautkan (format internasional)</label>
+        <input id="phone" type="tel" placeholder="+628123456789" maxlength="16" required>
+        <button type="submit">Minta kode penautan</button>
+      </form>
+      <p id="code-feedback" role="status"></p>
+    </section>
+    <section id="instructions" aria-label="Panduan penautan" hidden>
+      <ol>
+        <li>Buka <strong>WhatsApp</strong> di ponsel akun Mony.</li>
+        <li>Masuk ke <strong>Perangkat tertaut → Tautkan perangkat</strong>.</li>
+        <li id="step"></li>
+      </ol>
+      <img id="qr" alt="Kode QR untuk menautkan WhatsApp" width="360" height="360" hidden>
+      <code id="code" hidden></code>
+    </section>
+    <footer>Jangan bagikan tautan halaman, QR, atau kode penautan. Biarkan Mony berjalan agar tetap terhubung.</footer>
+    <section aria-labelledby="activity-title">
+      <h2 id="activity-title">Log aktivitas Mony</h2>
+      <p id="activity-summary" role="status">Memuat aktivitas…</p>
+      <ol id="activity-log" style="max-height: 22rem; overflow: auto; overflow-wrap: anywhere;"></ol>
+    </section>
+    <noscript>Aktifkan JavaScript untuk menampilkan QR dan status koneksi.</noscript>
+    <section id="control-center" aria-labelledby="control-title">
+      <h2 id="control-title">Pusat Kendali</h2>
+      <p id="control-feedback" role="status">Pilih bagian untuk memuat data privat Mony.</p>
+      <button id="control-refresh" type="button">Muat ulang</button>
+      <details><summary><strong>Penyimpanan aset · 2 GB</strong></summary><p id="control-quota"></p><progress id="control-meter" max="1" value="0" style="width:100%"></progress><ul id="control-assets"></ul></details>
+      <details><summary><strong>Jadwal & cronjob</strong></summary><h3>Pengingat WhatsApp</h3><ul id="control-reminders"></ul><h3>Cron Hermes Mony</h3><ul id="control-cron"></ul></details>
+      <details><summary><strong>Yang Mony pelajari</strong></summary><p>Aktivitas skill yang tercatat, bukan isi penalaran internal.</p><ul id="control-skills"></ul></details>
+      <details><summary><strong>Mindset Mony</strong></summary><p>Pedoman profil (SOUL.md), berlaku saat Hermes memuat ulang konteks.</p><label for="control-soul">Pedoman cara kerja</label><textarea id="control-soul" rows="10" maxlength="12000"></textarea><button id="control-save" type="button" disabled>Simpan mindset</button></details>
+      <details><summary><strong>Memori tentang pemilik & catatan Mony</strong></summary><p>Hapus per entri. Riwayat chat tidak ikut dihapus.</p><div id="control-notes"></div></details>
+    </section>
+  </main>
+</body>
+</html>
