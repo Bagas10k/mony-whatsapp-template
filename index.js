@@ -14,6 +14,7 @@ const { followChats } = require('./follow');
 const { proactiveDelivery } = require('./proactive');
 const { activityLog } = require('./activity');
 const { pageStore } = require('./pages');
+const { startPageHost } = require('./page-host');
 
 async function start() {
   process.umask(0o077);
@@ -49,6 +50,12 @@ async function start() {
     catch (error) { codeRequested = wasUsingCode; throw error; }
   }, (action, payload) => app.deliver(action, payload), activity.list, control) : null;
   if (page) console.log(page.url ? `Halaman pairing pribadi: ${page.url}` : 'Halaman pairing tersedia melalui socket lokal.');
+  const pages = settings && pageStore({ file: join(__dirname, '.mony-pages.json') });
+  let pageHosting;
+  if (pages) {
+    try { pageHosting = await startPageHost(pages); }
+    catch { console.error('Publikasi halaman dinonaktifkan: cek MONY_PAGE_ORIGIN dan MONY_PAGE_PORT.'); }
+  }
   let ready = false, closing = false, input, timer;
   let remindersTimer;
   const stop = new AbortController();
@@ -57,6 +64,7 @@ async function start() {
     closing = true; ready = false; clearTimeout(timer); clearTimeout(remindersTimer); input?.close();
     stop.abort();
     page?.close();
+    await pageHosting?.close();
     try { await client.destroy(); } catch { code ||= 1; }
     process.exit(code);
   };
@@ -120,7 +128,7 @@ async function start() {
       catch { console.error('Data pemantauan kontak belum tersimpan.'); }
     });
     const handleOwnerChat = ownerChat({ client, active, deliver: app.deliver, reminder: reminder.command, follow: follow.command,
-      pages: pageStore({ file: join(__dirname, '.mony-pages.json') }),
+      pages, pageHosting,
       record: activity.record, isOutgoing, signal: stop.signal, delay, ownerNumber: privateOwner, sessionStore, archive: control.archive });
     client.on('message_create', msg => {
       if (!active()) return;
