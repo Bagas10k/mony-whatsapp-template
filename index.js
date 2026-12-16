@@ -13,6 +13,7 @@ const { reminders } = require('./reminders');
 const { followChats } = require('./follow');
 const { proactiveDelivery } = require('./proactive');
 const { activityLog } = require('./activity');
+const { pageStore } = require('./pages');
 
 async function start() {
   process.umask(0o077);
@@ -119,6 +120,7 @@ async function start() {
       catch { console.error('Data pemantauan kontak belum tersimpan.'); }
     });
     const handleOwnerChat = ownerChat({ client, active, deliver: app.deliver, reminder: reminder.command, follow: follow.command,
+      pages: pageStore({ file: join(__dirname, '.mony-pages.json') }),
       record: activity.record, isOutgoing, signal: stop.signal, delay, ownerNumber: privateOwner, sessionStore, archive: control.archive });
     client.on('message_create', msg => {
       if (!active()) return;

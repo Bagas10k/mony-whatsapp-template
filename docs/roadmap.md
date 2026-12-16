@@ -27,6 +27,8 @@ Model mengusulkan kemampuan dan argumen; kode menentukan otorisasi, tujuan, bata
 
 ## Backlog sprint pertama: halaman jadi link
 
+**Kemajuan:** P1.1 dan adapter loopback P1.2 telah diuji di branch fitur. Pratinjau dikirim sebagai lampiran; draf aktif per pemilik disimpan di `.mony-pages.json` (diabaikan Git), berlaku 24 jam, dan diganti versi baru ketika pemilik membuat draf baru. Adapter memverifikasi HTML lewat HTTP, tetapi belum dipasang sebagai endpoint aplikasi atau dihubungkan ke perintah chat. Penyimpanan ini untuk satu proses. P1.3 dan P1.4 belum dikerjakan.
+
 - **P1.1 — Pratinjau:** render judul dan daftar dengan HTML aman, tanpa skrip/iframe dari input.
 - **P1.2 — Publikasi terpisah:** buat adapter hosting dengan operasi `publish`, `verify`, dan `revoke`. Uji dulu dengan adapter lokal; host HTTPS sungguhan dikonfigurasi belakangan.
 - **P1.3 — Persetujuan lewat chat:** pengguna dapat bilang “terbitkan halaman itu”; draf kedaluwarsa atau sudah berubah tidak boleh diterbitkan dari konfirmasi lama.

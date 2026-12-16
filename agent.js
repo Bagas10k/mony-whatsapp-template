@@ -43,7 +43,7 @@ function runAgent(prompt, session, signal, context = {}) {
   });
 }
 
-function ownerChat({ client, active, deliver, reminder, follow, record = () => {}, isOutgoing = () => false, run = runAgent, analyze = ask, signal, wait = sleep, delay = timing, ownerNumber, sessionStore, archive = () => {}, extras = require('./owner-extras') }) {
+function ownerChat({ client, active, deliver, reminder, follow, record = () => {}, isOutgoing = () => false, run = runAgent, analyze = ask, signal, wait = sleep, delay = timing, ownerNumber, sessionStore, pages, archive = () => {}, extras = require('./owner-extras') }) {
   const sessions = new Map(sessionStore?.load());
   function setSession(key, value) {
     if (value) sessions.set(key, value);
@@ -187,14 +187,16 @@ function ownerChat({ client, active, deliver, reminder, follow, record = () => {
         const value = custom?.[2]?.trim() || download?.[1] || intent?.value || '';
         try {
           if (kind === 'news') return await reply(await extras.news(value));
-          const media = kind === 'page' ? extras.listPage(value) : await extras.downloadVideo(value);
+          const media = kind === 'page'
+            ? pages ? extras.pagePreview(pages.draft(key, value).html) : extras.listPage(value)
+            : await extras.downloadVideo(value);
           if (!active()) return;
           try { archive(media, `generated:${id}`, kind === 'page' ? 'Halaman Mony' : 'Unduhan Mony'); }
           catch (error) { await reply(`Aset tidak tersimpan: ${error.message}`); }
           if (!active()) return;
           confirmSent(await client.sendMessage(target, media, { sendSeen: false, waitUntilMsgSent: true, sendMediaAsDocument: kind === 'page' }));
           record('Balasan dikirim', 'WhatsApp mengembalikan ID lampiran.');
-        } catch (error) { await reply(kind === 'news' || kind === 'page' && error.message.startsWith('Format:') ? error.message : 'Video atau lampiran belum bisa dikirim. Periksa link publik dan ukuran video (maks. 16 MB).'); }
+        } catch (error) { await reply(kind === 'news' ? error.message : kind === 'page' ? 'Pratinjau belum bisa dikirim. Coba lagi dengan judul dan daftar yang lebih pendek.' : 'Video atau lampiran belum bisa dikirim. Periksa link publik dan ukuran video (maks. 16 MB).'); }
         return;
       }
       const command = action?.[1].toLowerCase();
