@@ -13,6 +13,4 @@
 
 ## Roadmap
 
-- **Halaman ke URL HTTPS:** adapter hosting terpisah, HTML aman, preview lalu persetujuan sebelum publikasi, hapus/masa berlaku, batas akses, serta verifikasi dari luar. Template saat ini hanya membuat dan mengirim HTML sebagai file.
-- **Kalender dan pengingat mingguan:** adapter kalender per pemilik, timezone eksplisit, uji jadwal berulang dan konflik. Implementasi sekarang menyediakan relatif dan harian WIB, bukan sinkronisasi kalender.
-- **Penskalaan:** state file dan lock dalam proses cocok untuk satu instance. Baru pindah ke penyimpanan transaksional saat perlu beberapa worker; jangan jalankan beberapa bridge pada direktori data yang sama. Keamanan, autentikasi admin internet, dan delivery exactly-once tidak dijanjikan template ini.
+Lihat [rancangan pengembangan](roadmap.md). State file dan lock dalam proses saat ini cocok untuk satu instance; jangan jalankan beberapa bridge pada direktori data yang sama. Autentikasi admin internet dan delivery exactly-once tidak dijanjikan template ini.

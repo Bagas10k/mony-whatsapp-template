@@ -26,6 +26,6 @@ Dari terminal interaktif, `npm run test:model` menguji provider dan `npm start` 
 
 Contoh: “Tolong ingat ya, ringkasan mulai dari kesimpulan”, “Bikinkan halaman checklist rapat”, “Ingatkan saya 30 menit lagi untuk cek agenda”, “Ingatkan saya setiap hari jam 07:00 untuk cek agenda”, atau “Kita mulai obrolan baru ya”. HTML dikirim sebagai file, bukan URL publik.
 
-[Arsitektur, batas keamanan, dan roadmap](docs/architecture.md) · [Aturan kontribusi](AGENTS.md)
+[Rancangan pengembangan](docs/roadmap.md) · [Arsitektur dan batas keamanan](docs/architecture.md) · [Aturan kontribusi](AGENTS.md)
 
 CI menjalankan tes tanpa kredensial atau WhatsApp asli. Pairing, pengiriman ke HP, dan provider pada mesin baru perlu smoke test sendiri. `whatsapp-web.js` bukan integrasi resmi Meta; kompatibilitas dan status akun tidak dijamin. Pesan yang diproses bisa diteruskan ke provider model yang dipilih.
