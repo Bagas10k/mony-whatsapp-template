@@ -30,9 +30,9 @@ test('owner can approve only a delivered current preview, then revoke the verifi
     active: () => true, wait: async () => {}, delay: () => ({ read: 0, typing: 0 }),
     run: async () => assert.fail('publication must not route to generic Hermes'),
     analyze: async () => '{"action":"page","value":"Synthetic agenda | First item"}',
-    client: { info: { wid: { _serialized: owner } }, sendMessage: async (_, value) => {
+    client: { info: { wid: { _serialized: owner } }, sendMessage: async (_, value, options) => {
       const outgoing = `out-${++id}`;
-      sent.push({ outgoing, value });
+      sent.push({ outgoing, value, options });
       return { id: { _serialized: outgoing } };
     } }
   });
@@ -42,6 +42,7 @@ test('owner can approve only a delivered current preview, then revoke the verifi
   const old = sent.at(-1).outgoing;
   await handle(message('Bikinkan halaman agenda baru'));
   const current = sent.at(-1).outgoing;
+  assert.match(sent.at(-1).options?.caption ?? '', /Synthetic agenda[\s\S]*First item[\s\S]*siapa pun[\s\S]*24 jam[\s\S]*Terbitkan halaman itu/i);
   await handle(message('Terbitkan halaman itu', old));
   assert.match(sent.at(-1).value, /pratinjau terbaru/i);
   await handle(message('Terbitkan halaman itu'));
@@ -57,6 +58,8 @@ test('owner can approve only a delivered current preview, then revoke the verifi
   failVerify = false;
   await handle(message('Terbitkan halaman itu', current));
   const url = sent.at(-1).value.match(/http:\/\/\S+/)[0];
+  assert.match(sent.at(-1).value, /Berlaku sampai: .+ WIB/);
+  assert.ok(sent.at(-1).value.includes(`Cabut link ${url}`));
   const res = await fetch(url);
   assert.equal(res.status, 200);
   assert.equal(await res.text(), pages.latest(`self:${owner}`).html);

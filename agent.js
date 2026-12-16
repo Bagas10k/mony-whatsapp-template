@@ -6,6 +6,7 @@ const { setTimeout: sleep } = require('node:timers/promises');
 const { startTyping, sendTypingReply, timing, confirmSent } = require('./bridge');
 const { downloadAttachment } = require('./media');
 const { ask } = require('./model');
+const { previewCaption } = require('./pages');
 const { summarizeChat, readDocument, saveDevelopmentRequest } = require('./manager');
 
 function runAgent(prompt, session, signal, context = {}) {
@@ -187,7 +188,9 @@ function ownerChat({ client, active, deliver, reminder, follow, record = () => {
           return await reply('Link belum bisa diverifikasi. Gunakan pratinjau HTML untuk sementara.');
         }
         const local = pageHosting.origin.startsWith('http://127.0.0.1:') ? ' (hanya di mesin ini)' : '';
-        return await reply(`Link halaman${local}: ${pageHosting.origin}${published.path}`);
+        const url = `${pageHosting.origin}${published.path}`;
+        const expires = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' }).format(published.expiresAt);
+        return await reply(`Link halaman${local}: ${url}\nBerlaku sampai: ${expires} WIB\nUntuk mencabut, kirim: Cabut link ${url}`);
       }
       const download = /^(?:mony[, ]+)?(?:download(?:\s+video\s+ini)?|unduh)\s+(https:\/\/\S+)$/i.exec(body);
       const custom = /^\/(download|news|page)(?:\s+([\s\S]*))?$/i.exec(prompt || '');
@@ -227,7 +230,8 @@ function ownerChat({ client, active, deliver, reminder, follow, record = () => {
           try { archive(media, `generated:${id}`, kind === 'page' ? 'Halaman Mony' : 'Unduhan Mony'); }
           catch (error) { await reply(`Aset tidak tersimpan: ${error.message}`); }
           if (!active()) return;
-          const previewId = confirmSent(await client.sendMessage(target, media, { sendSeen: false, waitUntilMsgSent: true, sendMediaAsDocument: kind === 'page' }));
+          const pageOptions = kind === 'page' ? { sendMediaAsDocument: true, caption: previewCaption(value, Boolean(draft && pageHosting)) } : {};
+          const previewId = confirmSent(await client.sendMessage(target, media, { sendSeen: false, waitUntilMsgSent: true, ...pageOptions }));
           if (draft) pages.markPreview(key, draft.version, previewId);
           record('Balasan dikirim', 'WhatsApp mengembalikan ID lampiran.');
         } catch (error) { await reply(kind === 'news' ? error.message : kind === 'page' ? 'Pratinjau belum bisa dikirim. Coba lagi dengan judul dan daftar yang lebih pendek.' : 'Video atau lampiran belum bisa dikirim. Periksa link publik dan ukuran video (maks. 16 MB).'); }

@@ -7,11 +7,29 @@ const token = () => randomBytes(16).toString('hex');
 const route = /^\/pages\/([0-9a-f]{32})$/;
 const escapeHtml = text => text.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-function renderPage(input) {
+function parsePage(input) {
   if (typeof input !== 'string' || input.length > 8000) throw new Error('Isi halaman maksimal 8.000 karakter.');
   const [title, ...items] = input.split(/\r?\n|\|/).map(s => s.trim()).filter(Boolean);
   if (!title || !items.length || items.length > 50) throw new Error('Sertakan judul dan 1–50 item untuk halaman.');
+  return { title, items };
+}
+
+function renderPage(input) {
+  const { title, items } = parsePage(input);
   return `<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><style>body{font:1rem/1.6 system-ui;margin:8vw;max-width:48rem}li{padding:.3rem 0}h1{line-height:1.2}</style><main><h1>${escapeHtml(title)}</h1><ul>${items.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul></main></html>`;
+}
+
+function previewCaption(input, canPublish) {
+  const { title, items } = parsePage(input);
+  const clip = value => {
+    const chars = [...value.replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, ' ')];
+    return chars.length > 120 ? `${chars.slice(0, 120).join('')}…` : chars.join('');
+  };
+  return [`Pratinjau: ${clip(title)}`, ...items.slice(0, 3).map(item => `• ${clip(item)}`),
+    ...(items.length > 3 ? [`+${items.length - 3} poin lain di lampiran.`] : []), '',
+    canPublish
+      ? 'Belum dipublikasikan. Setelah terbit, siapa pun yang punya link bisa membukanya. Link berlaku hingga 24 jam. Cek HTML lengkap, lalu balas lampiran ini: “Terbitkan halaman itu”.'
+      : 'Publikasi link belum aktif. Halaman tersedia sebagai lampiran HTML.'].join('\n');
 }
 
 // One process owns this store. Renders cannot be replaced with externally supplied HTML.
@@ -95,4 +113,4 @@ function localPublisher(store) {
   };
 }
 
-module.exports = { renderPage, pageStore, localPublisher };
+module.exports = { renderPage, previewCaption, pageStore, localPublisher };
