@@ -60,6 +60,10 @@ test('owner can approve only a delivered current preview, then revoke the verifi
   const res = await fetch(url);
   assert.equal(res.status, 200);
   assert.equal(await res.text(), pages.latest(`self:${owner}`).html);
+  failVerify = true;
+  await handle(message('Terbitkan halaman itu', current));
+  assert.doesNotMatch(sent.at(-1).value, /http/);
+  assert.equal((await fetch(url)).status, 200, 'temporary verification failure must not revoke a previously shared link');
   await handle(message(`Cabut link ${url}`));
   assert.match(sent.at(-1).value, /dicabut/i);
   assert.equal((await fetch(url)).status, 404);

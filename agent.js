@@ -182,7 +182,7 @@ function ownerChat({ client, active, deliver, reminder, follow, record = () => {
           verified = await pageHosting.verify(pageHosting.origin, published.path, draft.html);
         } catch { /* Never return an unverified URL. */ }
         if (!verified) {
-          if (published) try { await pageHosting.revoke(key, published.path); }
+          if (published?.created) try { await pageHosting.revoke(key, published.path); }
           catch { record('Gagal', 'Rollback publikasi tidak terkonfirmasi.'); }
           return await reply('Link belum bisa diverifikasi. Gunakan pratinjau HTML untuk sementara.');
         }

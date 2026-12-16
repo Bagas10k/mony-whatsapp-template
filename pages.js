@@ -45,11 +45,11 @@ function pageStore({ file, now = Date.now }) {
       const draft = rows.find(row => row.kind === 'draft' && row.owner === owner && row.version === version);
       if (!draft) throw new Error('Versi draf tidak berlaku. Tinjau ulang.');
       const existing = rows.find(row => row.kind === 'page' && row.owner === owner && row.version === version);
-      if (existing) return { path: `/pages/${existing.id}`, expiresAt: existing.expiresAt };
+      if (existing) return { path: `/pages/${existing.id}`, expiresAt: existing.expiresAt, created: false };
       if (rows.length >= 200) throw new Error('Penyimpanan halaman penuh.');
       const page = { ...draft, kind: 'page', id: token(), expiresAt: time + ttl };
       saveList(file, [...rows, page]);
-      return { path: `/pages/${page.id}`, expiresAt: page.expiresAt };
+      return { path: `/pages/${page.id}`, expiresAt: page.expiresAt, created: true };
     },
     get(path) {
       const id = route.exec(path)?.[1];
